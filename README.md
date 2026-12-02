@@ -4,12 +4,30 @@ Next.js (App Router) + React + Tailwind CSS v4 + shadcn/ui, written in TypeScrip
 
 ## Getting started
 
-Requirements: Node.js 20.9+ and npm.
+Requirements: Node.js 20.9+, npm and Docker (with Compose).
 
 ```bash
-npm install   # also installs the Husky git hooks via the "prepare" script
-npm run dev   # http://localhost:3000
+npm install            # also installs the Husky git hooks via the "prepare" script
+cp .env.example .env.local   # then fill in the Clerk keys; if you already have .env.local, just add DATABASE_URL
+npm run db:up          # start Postgres in Docker and wait until it is healthy
+npm run db:migrate     # apply migrations in drizzle/
+npm run dev            # http://localhost:3000
 ```
+
+## Database
+
+PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is accessed with [Drizzle ORM](https://orm.drizzle.team).
+
+- Connection: `DATABASE_URL` in `.env.local` (see `.env.example`). The dev credentials are local only and the port is bound to `127.0.0.1`.
+- Host port is `5433`. To change it, set `POSTGRES_PORT` in your shell (or a `.env` file, which Compose reads; it does not read `.env.local`) and update `DATABASE_URL` to match.
+- Tables go in `lib/db/schema.ts`. After editing, run `npm run db:generate`, review the SQL in `drizzle/`, then `npm run db:migrate`. Commit the `drizzle/` folder.
+- Query from server code only:
+
+  ```ts
+  import { db } from "@/lib/db"
+  ```
+
+- `npm run db:down` stops the database and keeps the data. `docker compose down -v` also **deletes** it.
 
 ## Scripts
 
@@ -22,6 +40,11 @@ npm run dev   # http://localhost:3000
 | `npm run format`       | Format `**/*.{ts,tsx}` with Prettier         |
 | `npm run format:check` | Check formatting without writing (used by CI) |
 | `npm run typecheck`    | `tsc --noEmit`                               |
+| `npm run db:up`        | Start Postgres (Docker)                      |
+| `npm run db:down`      | Stop Postgres, keeping data                  |
+| `npm run db:generate`  | Create a SQL migration from the schema       |
+| `npm run db:migrate`   | Apply pending migrations                     |
+| `npm run db:studio`    | Open Drizzle Studio                          |
 
 ## Project structure
 
@@ -31,6 +54,8 @@ components/     App components (theme-provider, ...)
 components/ui/  shadcn/ui components
 hooks/          React hooks
 lib/            Utilities (e.g. cn)
+lib/db/         Drizzle client and schema
+drizzle/        Generated SQL migrations
 ```
 
 Path alias: `@/*` maps to the project root.

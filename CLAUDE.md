@@ -11,6 +11,8 @@ Next.js App Router + React + Tailwind CSS v4 + shadcn/ui, TypeScript, npm. See [
 - `npm run format`: Prettier write (`**/*.{ts,tsx}`)
 - `npm run format:check`: Prettier check (CI)
 - `npm run typecheck`: `tsc --noEmit` (CI)
+- `npm run db:up` / `db:down`: local Postgres via Docker Compose (host port 5433)
+- `npm run db:generate` / `db:migrate` / `db:studio`: Drizzle. Schema in `lib/db/schema.ts`, client `db` from `@/lib/db` (server only), commit `drizzle/`
 
 Before finishing a change, run `npm run format:check` and `npm run typecheck`. Both must pass; CI runs them on every PR.
 

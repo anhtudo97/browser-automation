@@ -29,6 +29,24 @@ PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is a
 
 - `npm run db:down` stops the database and keeps the data. `docker compose down -v` also **deletes** it.
 
+## Workflows
+
+Workflows belong to the active Clerk organization. The sidebar lists them, creates new ones and highlights the one that is open.
+
+| Route             | Shows                                                           |
+| ----------------- | --------------------------------------------------------------- |
+| `/`               | "No workflow selected" empty state                              |
+| `/workflows/[id]` | Editor shell with resizable Canvas, Logs and Inspector sections |
+
+The editor sections are placeholders. `/workflows/[id]` does not load the workflow from the database yet, so it renders the same shell for any ID.
+
+Files in `app/(dashboard)/workflows/[id]/`:
+
+- `page.tsx`: reads the ID from the URL and passes it to `WorkflowShell`
+- `loading.tsx`: spinner
+- `error.tsx`: error state with a "Try again" button
+- `not-found.tsx`: "Workflow not found" state, shown only when the route calls `notFound()` (nothing does yet)
+
 ## Scripts
 
 | Script                 | Description                                  |
@@ -52,6 +70,7 @@ PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is a
 app/            Next.js routes, layout, global styles
 components/     App components (theme-provider, ...)
 components/ui/  shadcn/ui components
+features/       Feature code (workflows: components, server actions, data access)
 hooks/          React hooks
 lib/            Utilities (e.g. cn)
 lib/db/         Drizzle client and schema

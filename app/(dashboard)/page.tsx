@@ -12,25 +12,22 @@ import {
 
 export default function Page() {
   return (
-    <div className="flex flex-1 p-6">
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <WorkflowIcon />
-          </EmptyMedia>
-          <EmptyTitle>No workflow selected</EmptyTitle>
-          <EmptyDescription>
-            Select a workflow from the sidebar or create a new one to get
-            started.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button>
-            <PlusIcon data-icon="inline-start" />
-            New workflow
-          </Button>
-        </EmptyContent>
-      </Empty>
-    </div>
+    <Empty className="min-h-svh border-none">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <WorkflowIcon />
+        </EmptyMedia>
+        <EmptyTitle>No workflow selected</EmptyTitle>
+        <EmptyDescription>
+          Select a workflow from the sidebar or create a new one to get started.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button>
+          <PlusIcon />
+          New workflow
+        </Button>
+      </EmptyContent>
+    </Empty>
   )
 }

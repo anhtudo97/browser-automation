@@ -24,6 +24,13 @@ Before finishing a change, run `npm run format:check` and `npm run typecheck`. B
 - Package manager is npm. Keep `package-lock.json` committed; don't introduce other lockfiles.
 - Line endings are LF (`.gitattributes`). Don't commit CRLF.
 
+## Workflows feature
+
+- Code lives in `features/workflows` (`components/`, `lib/`, `data.ts`, `actions.ts`); files under `app/(dashboard)/workflows/` stay thin.
+- `/workflows/[id]` is a shell only: `page.tsx` passes the ID to `WorkflowShell` (placeholder Canvas, Logs, Inspector) without fetching. When adding the lookup, filter by both ID and the active `orgId`, and call `notFound()` on no match.
+- `error.tsx` files take the `retry` prop (stable since Next.js 16.3).
+- Sidebar links to a workflow go through `SidebarMenuButton asChild` + `Link`, with `isActive` derived from `usePathname()`.
+
 ## Commits
 
 - Conventional Commits, enforced by commitlint via the Husky `commit-msg` hook: `type(scope): subject` with types such as `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.

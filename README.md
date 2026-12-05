@@ -47,6 +47,17 @@ Files in `app/(dashboard)/workflows/[id]/`:
 - `error.tsx`: error state with a "Try again" button
 - `not-found.tsx`: "Workflow not found" state, shown only when the route calls `notFound()` (nothing does yet)
 
+## Background tasks
+
+Background tasks run on [Trigger.dev](https://trigger.dev). Config is in [trigger.config.ts](trigger.config.ts) and tasks live in `src/trigger/`.
+
+```bash
+npx trigger.dev@4.9.3 login   # once per machine
+npx trigger.dev@4.9.3 dev     # local worker; keep it running next to npm run dev
+```
+
+Keep the CLI version, `@trigger.dev/sdk` and `@trigger.dev/build` in step. Nothing in the app triggers a task yet; doing so needs a Development `TRIGGER_SECRET_KEY` in `.env.local`.
+
 ## Scripts
 
 | Script                 | Description                                  |

@@ -13,6 +13,12 @@ function ThemeProvider({
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
+      // React 19 warns about <script> tags rendered on the client. The server
+      // copy stays executable (prevents theme flash); the client copy is marked
+      // as inert data. next-themes already suppresses the hydration mismatch.
+      scriptProps={
+        typeof window === "undefined" ? undefined : { type: "text/plain" }
+      }
       {...props}
     >
       <ThemeHotkey />

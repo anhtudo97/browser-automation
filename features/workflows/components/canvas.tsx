@@ -1,14 +1,10 @@
 "use client"
 
-import { useCallback } from "react"
+import { Cursors, useLiveblocksFlow } from "@liveblocks/react-flow"
 import {
-  addEdge,
   Controls,
   ReactFlow,
-  useEdgesState,
-  useNodesState,
   ConnectionLineType,
-  type Connection,
   type Edge,
   NodeTypes,
 } from "@xyflow/react"
@@ -17,6 +13,8 @@ import { StepNode } from "@/features/workflows/components/step-node"
 import type { StepNodeType } from "@/features/workflows/nodes/node-registry"
 
 import "@xyflow/react/dist/style.css"
+import "@liveblocks/react-ui/styles.css"
+import "@liveblocks/react-flow/styles.css"
 
 const nodeTypes: NodeTypes = { step: StepNode }
 
@@ -32,13 +30,14 @@ const initialNodes: StepNodeType[] = [
 const initialEdges: Edge[] = [{ id: "e1-2", source: "1", target: "2" }]
 
 export const Canvas = () => {
-  const [nodes, , onNodesChange] = useNodesState(initialNodes)
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
-
-  const onConnect = useCallback(
-    (connection: Connection) => setEdges((eds) => addEdge(connection, eds)),
-    [setEdges]
-  )
+  // Nodes and edges live in Liveblocks Storage, shared by everyone in the room.
+  // `initial` only applies the first time a room is opened.
+  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, onDelete } =
+    useLiveblocksFlow<StepNodeType, Edge>({
+      suspense: true,
+      nodes: { initial: initialNodes },
+      edges: { initial: initialEdges },
+    })
 
   return (
     <div className="size-full">
@@ -48,6 +47,7 @@ export const Canvas = () => {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onDelete={onDelete}
         nodeTypes={nodeTypes}
         fitView
         connectionLineType={ConnectionLineType.SmoothStep}
@@ -66,6 +66,7 @@ export const Canvas = () => {
         maxZoom={1}
       >
         <Controls />
+        <Cursors />
       </ReactFlow>
     </div>
   )

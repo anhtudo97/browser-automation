@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server"
 import { PlusIcon, WorkflowIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,10 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 
-export default function Page() {
+export default async function Page() {
+  // Signed-out visitors are redirected to sign-in; middleware no longer gates this.
+  await auth.protect()
+
   return (
     <Empty className="min-h-svh border-none">
       <EmptyHeader>

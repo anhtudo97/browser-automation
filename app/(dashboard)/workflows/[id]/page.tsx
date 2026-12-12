@@ -12,7 +12,8 @@ export default async function Page({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const { orgId } = await auth()
+  // Signed-out visitors are redirected to sign-in; middleware no longer gates this.
+  const { orgId } = await auth.protect()
   if (!orgId) notFound()
 
   const workflow = await getWorkflow(orgId, id)

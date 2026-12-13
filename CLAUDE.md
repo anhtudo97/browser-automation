@@ -24,6 +24,12 @@ Before finishing a change, run `npm run format:check` and `npm run typecheck`. B
 - Package manager is npm. Keep `package-lock.json` committed; don't introduce other lockfiles.
 - Line endings are LF (`.gitattributes`). Don't commit CRLF.
 
+## Authentication
+
+- `proxy.ts` keeps `clerkMiddleware()` bare; it no longer decides which routes need auth. `createRouteMatcher` is deprecated in `@clerk/nextjs` 7 — don't add it back.
+- Protect each page, Route Handler, and Server Action individually with `await auth.protect()` (redirects to sign-in from a page, returns `401` from a Server Action, `404` from a Route Handler). `/sign-in`, `/sign-up` and the `/organizations` choose-organization task page are intentionally left unprotected.
+- A layout-level check is an addition, never a substitute — Next.js doesn't always re-render a layout when the page under it changes.
+
 ## Workflows feature
 
 - Code lives in `features/workflows` (`components/`, `lib/`, `data.ts`, `actions.ts`); files under `app/(dashboard)/workflows/` stay thin.

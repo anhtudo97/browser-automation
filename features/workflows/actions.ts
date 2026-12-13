@@ -10,7 +10,8 @@ import type { helloWorldTask } from "@/trigger/example"
 import { createWorkflow } from "@/features/workflows/data"
 
 export async function createWorkflowAction(name: string) {
-  const { orgId } = await auth()
+  // Middleware no longer gates Server Actions by path; protect here instead.
+  const { orgId } = await auth.protect()
 
   if (!orgId) {
     throw new Error("No active organization")
@@ -23,7 +24,8 @@ export async function createWorkflowAction(name: string) {
 }
 
 export async function runWorkflowAction() {
-  const { orgId } = await auth()
+  // Middleware no longer gates Server Actions by path; protect here instead.
+  const { orgId } = await auth.protect()
 
   if (!orgId) {
     throw new Error("No active organization")

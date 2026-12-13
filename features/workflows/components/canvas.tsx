@@ -1,13 +1,18 @@
 "use client"
 
-import { Cursors, useLiveblocksFlow } from "@liveblocks/react-flow"
+import { useSyncExternalStore, type CSSProperties } from "react"
+import { useTheme } from "next-themes"
 import {
   Controls,
   ReactFlow,
   ConnectionLineType,
+  type ColorMode,
   type Edge,
-  NodeTypes,
+  type NodeTypes,
+  Panel,
 } from "@xyflow/react"
+import { useLiveblocksFlow, Cursors } from "@liveblocks/react-flow"
+import { AvatarStack } from "@liveblocks/react-ui"
 
 import { StepNode } from "@/features/workflows/components/step-node"
 import type { StepNodeType } from "@/features/workflows/nodes/node-registry"
@@ -27,13 +32,27 @@ const initialNodes: StepNodeType[] = [
   },
 ]
 
-const initialEdges: Edge[] = [{ id: "e1-2", source: "1", target: "2" }]
+const initialEdges: Edge[] = []
+
+const emptySubscribe = () => () => {}
+
+// False during server render and hydration, true after mount. Keeps the
+// server and initial client render identical to avoid a hydration mismatch.
+const useMounted = () =>
+  useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
 
 export const Canvas = () => {
-  // Nodes and edges live in Liveblocks Storage, shared by everyone in the room.
-  // `initial` only applies the first time a room is opened.
+  const { resolvedTheme } = useTheme()
+  const mounted = useMounted()
+  const colorMode: ColorMode = mounted
+    ? ((resolvedTheme as ColorMode) ?? "light")
+    : "light"
   const { nodes, edges, onNodesChange, onEdgesChange, onConnect, onDelete } =
-    useLiveblocksFlow<StepNodeType, Edge>({
+    useLiveblocksFlow({
       suspense: true,
       nodes: { initial: initialNodes },
       edges: { initial: initialEdges },
@@ -42,13 +61,14 @@ export const Canvas = () => {
   return (
     <div className="size-full">
       <ReactFlow
+        nodeTypes={nodeTypes}
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onDelete={onDelete}
-        nodeTypes={nodeTypes}
+        colorMode={colorMode}
         fitView
         connectionLineType={ConnectionLineType.SmoothStep}
         connectionLineStyle={{ stroke: "var(--border)" }}
@@ -61,12 +81,15 @@ export const Canvas = () => {
             "--xy-background-color": "var(--background)",
             "--xy-edge-stroke-width": 2,
             "--xy-connectionline-stroke-width": 2,
-          } as React.CSSProperties
+          } as CSSProperties
         }
         maxZoom={1}
       >
         <Controls />
         <Cursors />
+        <Panel position="top-right">
+          <AvatarStack />
+        </Panel>
       </ReactFlow>
     </div>
   )

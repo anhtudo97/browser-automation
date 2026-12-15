@@ -29,7 +29,7 @@ import {
   type NodeType,
   type StepNodeKind,
   type StepNodeType,
-} from "@/features/workflows/nodes/node-registry"
+} from "@/templates/node-registry"
 
 // This file builds up to the RightSidebar component exported at the bottom: a
 // header with workflow actions (delete, run), then two tabs — a Toolbar for

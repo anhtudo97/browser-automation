@@ -41,7 +41,13 @@ import {
 // ---------------------------------------------------------------------------
 
 // The accent-colored icon chip, mirroring the node on the canvas.
-function NodeIcon({ type, className }: { type: NodeType; className?: string }) {
+const NodeIcon = ({
+  type,
+  className,
+}: {
+  type: NodeType
+  className?: string
+}) => {
   const def = nodeRegistry[type]
   const Icon = def.icon
   return (
@@ -58,7 +64,7 @@ function NodeIcon({ type, className }: { type: NodeType; className?: string }) {
 }
 
 // A titled, scrollable panel. Each tab renders its content inside one.
-function Section({
+const Section = ({
   title,
   icon,
   children,
@@ -66,7 +72,7 @@ function Section({
   title: string
   icon?: React.ReactNode
   children: React.ReactNode
-}) {
+}) => {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-y border-border bg-card px-3 py-1.5 text-sm font-semibold">
@@ -83,7 +89,7 @@ function Section({
 // ---------------------------------------------------------------------------
 
 // A single editor field for a node property.
-function FieldInput({
+const FieldInput = ({
   field,
   value,
   onChange,
@@ -91,7 +97,7 @@ function FieldInput({
   field: NodeField
   value: string
   onChange: (value: string) => void
-}) {
+}) => {
   // TODO: support a multiline field variant (textarea).
   return (
     <Input
@@ -104,7 +110,7 @@ function FieldInput({
 }
 
 // The Editor tab: one input per field on the selected node, or an empty state.
-function Inspector({ node }: { node: StepNodeType | undefined }) {
+const Inspector = ({ node }: { node: StepNodeType | undefined }) => {
   if (!node) {
     return (
       <Section title="Editor">
@@ -157,7 +163,7 @@ const sections: { kind: StepNodeKind; label: string }[] = [
 const definitions = Object.values(nodeRegistry)
 
 // The Toolbar tab: a button per node type that adds it to the canvas.
-function Palette() {
+const Palette = () => {
   const add = (type: NodeType) => {
     // TODO: add the clicked node to the canvas (one trigger max).
     void type
@@ -206,7 +212,7 @@ function Palette() {
 // ---------------------------------------------------------------------------
 
 // The "..." menu for workflow-level actions.
-function ActionsMenu() {
+const ActionsMenu = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -231,7 +237,7 @@ function ActionsMenu() {
 }
 
 // Kicks off a run of the current workflow.
-function RunButton() {
+const RunButton = () => {
   return (
     <Button
       size="sm"
@@ -250,7 +256,7 @@ function RunButton() {
 // The sidebar itself — header on top, then the Toolbar / Editor tabs.
 // ---------------------------------------------------------------------------
 
-export function RightSidebar() {
+export const RightSidebar = () => {
   const [tab, setTab] = useState("toolbar")
 
   // TODO: read the currently selected node from React Flow.

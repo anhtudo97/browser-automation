@@ -11,7 +11,7 @@ interface WorkflowShellProps {
   workflowId: string
 }
 
-export function WorkflowShell({ workflowId }: WorkflowShellProps) {
+export const WorkflowShell = ({ workflowId }: WorkflowShellProps) => {
   return (
     <ResizablePanelGroup orientation="horizontal" className="size-full">
       <ResizablePanel minSize="30rem">

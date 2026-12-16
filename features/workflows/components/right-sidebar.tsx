@@ -45,7 +45,13 @@ import {
 // ---------------------------------------------------------------------------
 
 // The accent-colored icon chip, mirroring the node on the canvas.
-function NodeIcon({ type, className }: { type: NodeType; className?: string }) {
+const NodeIcon = ({
+  type,
+  className,
+}: {
+  type: NodeType
+  className?: string
+}) => {
   const def = nodeRegistry[type]
   const Icon = def.icon
   return (
@@ -62,7 +68,7 @@ function NodeIcon({ type, className }: { type: NodeType; className?: string }) {
 }
 
 // A titled, scrollable panel. Each tab renders its content inside one.
-function Section({
+const Section = ({
   title,
   icon,
   children,
@@ -70,7 +76,7 @@ function Section({
   title: string
   icon?: React.ReactNode
   children: React.ReactNode
-}) {
+}) => {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-y border-border bg-card px-3 py-1.5 text-sm font-semibold">
@@ -88,7 +94,7 @@ function Section({
 
 // A single editor field for a node property. Renders a multi-line textarea when
 // the field opts in via `multiline`, otherwise a single-line input.
-function Field({
+const Field = ({
   field,
   value,
   onChange,
@@ -96,7 +102,7 @@ function Field({
   field: NodeField
   value: string
   onChange: (value: string) => void
-}) {
+}) => {
   if (field.multiline) {
     return (
       <Textarea
@@ -119,7 +125,7 @@ function Field({
 }
 
 // The Editor tab: one input per field on the selected node, or an empty state.
-function Inspector({ node }: { node: StepNodeType | undefined }) {
+const Inspector = ({ node }: { node: StepNodeType | undefined }) => {
   const { updateNodeData } = useReactFlow<StepNodeType>()
 
   if (!node) {
@@ -176,7 +182,7 @@ const sections: { kind: StepNodeKind; label: string }[] = [
 const definitions = Object.values(nodeRegistry)
 
 // The Toolbar tab: a button per node type that adds it to the canvas.
-function Palette() {
+const Palette = () => {
   // The shared React Flow store (lifted to a provider above the canvas and this
   // sidebar) lets us read the current nodes/viewport and add to them from here.
   const { getNodes, getViewport, addNodes } = useReactFlow<StepNodeType>()
@@ -262,7 +268,7 @@ function Palette() {
 // ---------------------------------------------------------------------------
 
 // The "..." menu for workflow-level actions.
-function ActionsMenu({ workflowId }: { workflowId: string }) {
+const ActionsMenu = ({ workflowId }: { workflowId: string }) => {
   const [isPending, startTransition] = useTransition()
 
   return (
@@ -296,7 +302,7 @@ function ActionsMenu({ workflowId }: { workflowId: string }) {
 }
 
 // Kicks off a run of the current workflow.
-function RunButton() {
+const RunButton = () => {
   return (
     <Button
       size="sm"
@@ -315,7 +321,7 @@ function RunButton() {
 // The sidebar itself — header on top, then the Toolbar / Editor tabs.
 // ---------------------------------------------------------------------------
 
-export function RightSidebar({ workflowId }: { workflowId: string }) {
+export const RightSidebar = ({ workflowId }: { workflowId: string }) => {
   const [tab, setTab] = useState("toolbar")
 
   // TODO: read the currently selected node from React Flow.

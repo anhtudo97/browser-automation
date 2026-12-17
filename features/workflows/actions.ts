@@ -7,11 +7,11 @@ import { redirect } from "next/navigation"
 
 import type { helloWorldTask } from "@/trigger/example"
 
-import { createWorkflow } from "@/features/workflows/data"
+import { liveblocks } from "@/lib/liveblocks"
+import { createWorkflow, deleteWorkflow } from "@/features/workflows/data"
 
-export async function createWorkflowAction(name: string) {
-  // Middleware no longer gates Server Actions by path; protect here instead.
-  const { orgId } = await auth.protect()
+export const createWorkflowAction = async (name: string) => {
+  const { orgId } = await auth()
 
   if (!orgId) {
     throw new Error("No active organization")
@@ -23,9 +23,28 @@ export async function createWorkflowAction(name: string) {
   redirect(`/workflows/${workflow.id}`)
 }
 
-export async function runWorkflowAction() {
-  // Middleware no longer gates Server Actions by path; protect here instead.
-  const { orgId } = await auth.protect()
+export const deleteWorkflowAction = async (id: string) => {
+  const { orgId } = await auth()
+
+  if (!orgId) {
+    throw new Error("No active organization")
+  }
+
+  const workflow = await deleteWorkflow(orgId, id)
+
+  if (!workflow) {
+    throw new Error("Workflow not found")
+  }
+
+  // The workflow id doubles as its Liveblocks room id — clean it up too.
+  await liveblocks.deleteRoom(id)
+
+  revalidatePath("/workflows", "layout")
+  redirect("/")
+}
+
+export const runWorkflowAction = async () => {
+  const { orgId } = await auth()
 
   if (!orgId) {
     throw new Error("No active organization")

@@ -1,9 +1,27 @@
 import { and, desc, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
-import { workflows } from "@/lib/db/schema"
+import { WorkflowGraph, workflows } from "@/lib/db/schema"
+import { validateGraph } from "@/features/workflows/lib/validate-graph"
 
-export const listWorkflows = (orgId: string) => {
+export const saveWorkflowGraph = async ({
+  orgId,
+  id,
+  graph,
+}: {
+  orgId: string
+  id: string
+  graph: WorkflowGraph
+}) => {
+  const problems = validateGraph(graph)
+  if (problems.length > 0) throw new Error(problems.join(" "))
+  await db
+    .update(workflows)
+    .set({ graph, updatedAt: new Date() })
+    .where(and(eq(workflows.id, id), eq(workflows.orgId, orgId)))
+}
+
+export function listWorkflows(orgId: string) {
   return db
     .select()
     .from(workflows)

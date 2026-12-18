@@ -1,16 +1,21 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server"
-import { tasks } from "@trigger.dev/sdk"
+import { runs, tasks } from "@trigger.dev/sdk"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import type { helloWorldTask } from "@/trigger/example"
+import type { runWorkflowTask } from "@/features/workflows/tasks/run-workflow"
 
 import { liveblocks } from "@/lib/liveblocks"
-import { createWorkflow, deleteWorkflow } from "@/features/workflows/data"
+import {
+  createWorkflow,
+  deleteWorkflow,
+  saveWorkflowGraph,
+} from "@/features/workflows/data"
+import { WorkflowGraph } from "@/lib/db/schema"
 
-export const createWorkflowAction = async (name: string) => {
+export async function createWorkflowAction(name: string) {
   const { orgId } = await auth()
 
   if (!orgId) {
@@ -23,7 +28,7 @@ export const createWorkflowAction = async (name: string) => {
   redirect(`/workflows/${workflow.id}`)
 }
 
-export const deleteWorkflowAction = async (id: string) => {
+export async function deleteWorkflowAction(id: string) {
   const { orgId } = await auth()
 
   if (!orgId) {
@@ -43,16 +48,32 @@ export const deleteWorkflowAction = async (id: string) => {
   redirect("/")
 }
 
-export const runWorkflowAction = async () => {
+export async function runWorkflowAction({
+  id,
+  graph,
+}: {
+  id: string
+  graph: WorkflowGraph
+}) {
   const { orgId } = await auth()
 
   if (!orgId) {
     throw new Error("No active organization")
   }
 
-  const handle = await tasks.trigger<typeof helloWorldTask>("hello-world", {
-    message: "Hello from right-sidebar",
-  })
+  await saveWorkflowGraph({ orgId, id, graph })
+
+  const handle = await tasks.trigger<typeof runWorkflowTask>(
+    "run-workflow",
+    { workflowId: id, orgId },
+    { tags: [`workflow:${id}`] }
+  )
 
   return handle
+}
+
+export async function cancelWorkflowRunAction(runId: string) {
+  const { orgId } = await auth()
+  if (!orgId) throw new Error("No active organization")
+  await runs.cancel(runId)
 }

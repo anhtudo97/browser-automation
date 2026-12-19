@@ -5,7 +5,7 @@ import type { WorkflowGraph } from "@/lib/db/schema"
 // Structural problems knowable before a run — empty array means runnable. Pure
 // (no db import) so the client can pre-flight the in-hand graph and toast,
 // while the server reuses it as the save-time backstop.
-export function validateGraph({ nodes, edges }: WorkflowGraph): string[] {
+export const validateGraph = ({ nodes, edges }: WorkflowGraph): string[] => {
   const problems: string[] = []
 
   const triggers = nodes.filter((n) => n.data.kind === "trigger").length

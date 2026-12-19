@@ -15,7 +15,7 @@ import {
 } from "@/features/workflows/data"
 import { WorkflowGraph } from "@/lib/db/schema"
 
-export async function createWorkflowAction(name: string) {
+export const createWorkflowAction = async (name: string) => {
   const { orgId } = await auth()
 
   if (!orgId) {
@@ -28,7 +28,7 @@ export async function createWorkflowAction(name: string) {
   redirect(`/workflows/${workflow.id}`)
 }
 
-export async function deleteWorkflowAction(id: string) {
+export const deleteWorkflowAction = async (id: string) => {
   const { orgId } = await auth()
 
   if (!orgId) {
@@ -48,13 +48,13 @@ export async function deleteWorkflowAction(id: string) {
   redirect("/")
 }
 
-export async function runWorkflowAction({
+export const runWorkflowAction = async ({
   id,
   graph,
 }: {
   id: string
   graph: WorkflowGraph
-}) {
+}) => {
   const { orgId } = await auth()
 
   if (!orgId) {
@@ -72,7 +72,7 @@ export async function runWorkflowAction({
   return handle
 }
 
-export async function cancelWorkflowRunAction(runId: string) {
+export const cancelWorkflowRunAction = async (runId: string) => {
   const { orgId } = await auth()
   if (!orgId) throw new Error("No active organization")
   await runs.cancel(runId)

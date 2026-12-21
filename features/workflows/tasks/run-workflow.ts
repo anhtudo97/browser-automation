@@ -2,11 +2,16 @@ import toposort from "toposort"
 import { logger, task } from "@trigger.dev/sdk"
 import { browserbase, Stagehand } from "@browserbasehq/stagehand"
 import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
+import {
+  interpolate,
+  type NodeOutputs,
+} from "@/features/workflows/lib/interpolate"
 import { getWorkflow } from "@/features/workflows/data"
 
 // The Trigger.dev task the Run button fires. It loads the saved graph, works out
-// what order the nodes should run in, and runs each node's executor. Live
-// progress gets layered on from here.
+// what order the nodes should run in, and walks them. For now each node just
+// announces itself — real execution (per-node executors, live progress, browser
+// sessions) gets layered on from here.
 export const runWorkflowTask = task({
   id: "run-workflow",
   run: async ({ workflowId, orgId }: { workflowId: string; orgId: string }) => {
@@ -46,19 +51,29 @@ export const runWorkflowTask = task({
       return stagehand
     }
 
-    try {
-      for (const id of order) {
-        const node = byId.get(id)!
-        logger.log(`Running step: ${node.data.title}`)
-        // TODO: report each step's progress so the UI can watch the run live.
-        const executor = nodeExecutors[node.data.type]
-        if (executor) await executor({ values: node.data.values, getStagehand })
-      }
-    } finally {
-      // Closing Stagehand leaves the browser open, so close both.
-      await stagehand?.close()
-      await browser?.close()
+    // Each node's result, keyed by its id, so later nodes can pull from it.
+    // Because we walk in dependency order, every id a node references is already
+    // populated by the time we run it.
+    const outputs: NodeOutputs = {}
+
+    for (const id of order) {
+      const node = byId.get(id)!
+      logger.log(`Running step: ${node.data.title}`)
+      // TODO: report per-node progress so the UI can watch the run live.
+      const executor = nodeExecutors[node.data.type]
+      if (!executor) continue
+
+      // Swap {{ nodeId.path }} placeholders for upstream output before running.
+      const values = Object.fromEntries(
+        Object.entries(node.data.values).map(([key, text]) => [
+          key,
+          interpolate({ text, outputs }),
+        ])
+      )
+      outputs[id] = await executor({ values, getStagehand })
     }
+
+    await stagehand?.close()
 
     return { steps: order.length }
   },

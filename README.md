@@ -1,6 +1,6 @@
 # browser-automation
 
-Next.js (App Router) + React + Tailwind CSS v4 + shadcn/ui, written in TypeScript.
+Next.js (App Router) + React + Tailwind CSS v4 + shadcn/ui, written in TypeScript. A visual workflow editor for browser automation: build a flow on a shared canvas, run it as a Trigger.dev task, and drive a Browserbase browser session.
 
 ## Getting started
 
@@ -8,11 +8,23 @@ Requirements: Node.js 20.9+, npm and Docker (with Compose).
 
 ```bash
 npm install            # also installs the Husky git hooks via the "prepare" script
-cp .env.example .env.local   # then fill in the Clerk keys; if you already have .env.local, just add DATABASE_URL
+cp .env.example .env.local   # then fill in the keys (see Environment variables below)
 npm run db:up          # start Postgres in Docker and wait until it is healthy
-npm run db:migrate     # apply migrations in drizzle/
+npm run db:migrate     # apply migrations in lib/db/migrations/
 npm run dev            # http://localhost:3000
 ```
+
+## Environment variables
+
+Set these in `.env.local` (template: [.env.example](.env.example)). Never commit real keys.
+
+| Variable                                                                   | Used for                                                                                            |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_*_URL` | Clerk auth and organizations                                                       |
+| `DATABASE_URL`                                                             | Postgres connection                                                                                 |
+| `TRIGGER_SECRET_KEY`                                                       | Triggering Trigger.dev tasks from the app (Development key)                                         |
+| `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY`, `LIVEBLOCKS_SECRET_KEY`               | Realtime canvas (rooms, presence, cursors)                                                          |
+| `BROWSERBASE_API_KEY`                                                      | Browser sessions and the LLM gateway used by browser steps. Read by the run task; not in `.env.example` yet |
 
 ## Database
 
@@ -20,7 +32,7 @@ PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is a
 
 - Connection: `DATABASE_URL` in `.env.local` (see `.env.example`). The dev credentials are local only and the port is bound to `127.0.0.1`.
 - Host port is `5433`. To change it, set `POSTGRES_PORT` in your shell (or a `.env` file, which Compose reads; it does not read `.env.local`) and update `DATABASE_URL` to match.
-- Tables go in `lib/db/schema.ts`. After editing, run `npm run db:generate`, review the SQL in `drizzle/`, then `npm run db:migrate`. Commit the `drizzle/` folder.
+- Tables go in `lib/db/schema.ts`. After editing, run `npm run db:generate`, review the SQL in `lib/db/migrations/`, then `npm run db:migrate`. Commit the `lib/db/migrations/` folder. `npm run db:push` syncs the schema without writing a migration file; use it for throwaway experiments only.
 - Query from server code only:
 
   ```ts
@@ -33,59 +45,85 @@ PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is a
 
 Workflows belong to the active Clerk organization. The sidebar lists them, creates new ones and highlights the one that is open.
 
-| Route             | Shows                                                           |
-| ----------------- | --------------------------------------------------------------- |
-| `/`               | "No workflow selected" empty state                              |
-| `/workflows/[id]` | Editor shell with resizable Canvas, Logs and Inspector sections |
+| Route             | Shows                                                  |
+| ----------------- | ------------------------------------------------------ |
+| `/`               | "No workflow selected" empty state                     |
+| `/workflows/[id]` | Editor: Canvas, Logs (placeholder) and a right sidebar |
 
-The editor sections are placeholders. `/workflows/[id]` does not load the workflow from the database yet, so it renders the same shell for any ID.
+`/workflows/[id]` loads the workflow by ID and the active organization, calls `notFound()` when there is no match, and opens a Liveblocks room (room ID = workflow ID, access limited to the organization).
+
+### Editor
+
+- **Canvas**: a React Flow graph synced live between collaborators through Liveblocks (presence, cursors, avatars). Every workflow starts with one `Start` trigger node.
+- **Right sidebar**: a header with the actions menu (delete) and the **Run** button, plus two tabs. **Toolbar** adds nodes to the canvas. **Editor** edits the selected node's fields.
+- **Logs**: still a placeholder.
+
+### Nodes
+
+Node types are declared in [features/workflows/nodes/node-registry.ts](features/workflows/nodes/node-registry.ts): label, icon, editable `fields` and the `outputs` the node produces. Executors sit next to it in `node-executors.ts` (one per action node, e.g. `open-url.ts`). To add a node, add a registry entry and an executor.
+
+Current nodes: `Start` (trigger) and `Open URL` (action; outputs `url` and `title`).
+
+### Passing data between nodes
+
+A field can reference the output of any node upstream of it with `{{ <nodeId>.<path> }}`. In the Editor tab, the **Connections** chips list every upstream output; click one to insert its token into the last focused field. At run time [features/workflows/lib/interpolate.ts](features/workflows/lib/interpolate.ts) replaces each token with the value from that node's output. A token that points at nothing becomes an empty string, and an object or array is inserted as JSON.
+
+### Running
+
+**Run** validates the graph in the browser ([validate-graph.ts](features/workflows/lib/validate-graph.ts): exactly one Start, at least one edge, no cycles). The `runWorkflowAction` server action then re-validates, saves the graph to `workflows.graph` and triggers the `run-workflow` Trigger.dev task. The task loads the saved graph, runs the connected nodes in dependency order (topological sort) and keeps one Browserbase session open for the whole run. Per-node progress is not reported back to the UI yet.
 
 Files in `app/(dashboard)/workflows/[id]/`:
 
-- `page.tsx`: reads the ID from the URL and passes it to `WorkflowShell`
+- `page.tsx`: authenticates, loads the workflow, creates the room and renders `WorkflowShell`
 - `loading.tsx`: spinner
 - `error.tsx`: error state with a "Try again" button
-- `not-found.tsx`: "Workflow not found" state, shown only when the route calls `notFound()` (nothing does yet)
+- `not-found.tsx`: "Workflow not found" state
 
 ## Background tasks
 
-Background tasks run on [Trigger.dev](https://trigger.dev). Config is in [trigger.config.ts](trigger.config.ts) and tasks live in `src/trigger/`.
+Background tasks run on [Trigger.dev](https://trigger.dev). Config is in [trigger.config.ts](trigger.config.ts). The workflow runner is [features/workflows/tasks/run-workflow.ts](features/workflows/tasks/run-workflow.ts); [trigger/example.ts](trigger/example.ts) is the starter sample.
 
 ```bash
 npx trigger.dev@4.9.3 login   # once per machine
 npx trigger.dev@4.9.3 dev     # local worker; keep it running next to npm run dev
 ```
 
-Keep the CLI version, `@trigger.dev/sdk` and `@trigger.dev/build` in step. Nothing in the app triggers a task yet; doing so needs a Development `TRIGGER_SECRET_KEY` in `.env.local`.
+Keep the CLI version, `@trigger.dev/sdk` and the Trigger.dev extensions package in step. The app needs a Development `TRIGGER_SECRET_KEY` in `.env.local` to trigger runs, and the task needs `BROWSERBASE_API_KEY` in its environment.
 
 ## Scripts
 
-| Script                 | Description                                  |
-| ---------------------- | -------------------------------------------- |
-| `npm run dev`          | Start the dev server                         |
-| `npm run build`        | Production build                             |
-| `npm run start`        | Serve the production build                   |
-| `npm run lint`         | ESLint (`eslint-config-next`)                |
-| `npm run format`       | Format `**/*.{ts,tsx}` with Prettier         |
-| `npm run format:check` | Check formatting without writing (used by CI) |
-| `npm run typecheck`    | `tsc --noEmit`                               |
-| `npm run db:up`        | Start Postgres (Docker)                      |
-| `npm run db:down`      | Stop Postgres, keeping data                  |
-| `npm run db:generate`  | Create a SQL migration from the schema       |
-| `npm run db:migrate`   | Apply pending migrations                     |
-| `npm run db:studio`    | Open Drizzle Studio                          |
+| Script                 | Description                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`          | Start the dev server                                                         |
+| `npm run build`        | Production build                                                             |
+| `npm run start`        | Serve the production build                                                   |
+| `npm run lint`         | ESLint (`eslint-config-next`)                                                |
+| `npm run format`       | Format `**/*.{ts,tsx}` with Prettier                                         |
+| `npm run format:check` | Check formatting without writing (used by CI)                                |
+| `npm run typecheck`    | `tsc --noEmit`                                                               |
+| `npm run db:up`        | Start Postgres (Docker)                                                      |
+| `npm run db:down`      | Stop Postgres, keeping data                                                  |
+| `npm run db:generate`  | Create a SQL migration from the schema                                       |
+| `npm run db:migrate`   | Apply pending migrations                                                     |
+| `npm run db:push`      | Push the schema without a migration file                                     |
+| `npm run db:studio`    | Open Drizzle Studio                                                          |
+| `npm run trigger`      | Trigger.dev dev worker (runs `trigger.dev@latest`; pin 4.9.3 to match the SDK) |
 
 ## Project structure
 
 ```
-app/            Next.js routes, layout, global styles
-components/     App components (theme-provider, ...)
-components/ui/  shadcn/ui components
-features/       Feature code (workflows: components, server actions, data access)
-hooks/          React hooks
-lib/            Utilities (e.g. cn)
-lib/db/         Drizzle client and schema
-drizzle/        Generated SQL migrations
+app/                  Next.js routes, layout, global styles
+app/api/liveblocks/   Liveblocks auth and user-lookup route handlers
+components/           App components (theme-provider, ...)
+components/ui/        shadcn/ui components
+features/workflows/   components/, hooks/, lib/ (validate, interpolate), nodes/ (registry, executors),
+                      tasks/ (Trigger.dev run task), actions.ts, data.ts
+hooks/                React hooks
+lib/                  Utilities (cn, Liveblocks server client, ...)
+lib/db/               Drizzle client, schema and migrations/
+trigger/              Trigger.dev sample task
+templates/            Reference copies of node-registry and right-sidebar
+design/               UI mockups
 ```
 
 Path alias: `@/*` maps to the project root.

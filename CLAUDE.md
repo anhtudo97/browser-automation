@@ -12,7 +12,8 @@ Next.js App Router + React + Tailwind CSS v4 + shadcn/ui, TypeScript, npm. See [
 - `npm run format:check`: Prettier check (CI)
 - `npm run typecheck`: `tsc --noEmit` (CI)
 - `npm run db:up` / `db:down`: local Postgres via Docker Compose (host port 5433)
-- `npm run db:generate` / `db:migrate` / `db:studio`: Drizzle. Schema in `lib/db/schema.ts`, client `db` from `@/lib/db` (server only), commit `drizzle/`
+- `npm run db:generate` / `db:migrate` / `db:studio`: Drizzle. Schema in `lib/db/schema.ts`, client `db` from `@/lib/db` (server only), commit `lib/db/migrations/` (the `drizzle/` folder at the root is not the output dir). `db:push` skips migration files; don't use it for changes that ship.
+- `npm run trigger`: Trigger.dev dev worker. It runs `trigger.dev@latest`; the SDK is pinned to 4.9.3, so prefer `npx trigger.dev@4.9.3 dev`.
 
 Before finishing a change, run `npm run format:check` and `npm run typecheck`. Both must pass; CI runs them on every PR.
 
@@ -32,8 +33,11 @@ Before finishing a change, run `npm run format:check` and `npm run typecheck`. B
 
 ## Workflows feature
 
-- Code lives in `features/workflows` (`components/`, `lib/`, `data.ts`, `actions.ts`); files under `app/(dashboard)/workflows/` stay thin.
-- `/workflows/[id]` is a shell only: `page.tsx` passes the ID to `WorkflowShell` (placeholder Canvas, Logs, Inspector) without fetching. When adding the lookup, filter by both ID and the active `orgId`, and call `notFound()` on no match.
+- Code lives in `features/workflows` (`components/`, `hooks/`, `lib/`, `nodes/`, `tasks/`, `data.ts`, `actions.ts`); files under `app/(dashboard)/workflows/` stay thin.
+- `/workflows/[id]` `page.tsx` calls `auth.protect()`, loads the workflow with `getWorkflow(orgId, id)` (always filter by both ID and the active `orgId`), calls `notFound()` on no match, then creates the Liveblocks room and renders `WorkflowShell`. The room ID is the workflow ID and access is granted to the org group; `deleteWorkflowAction` also deletes the room. The Logs panel is still a placeholder.
+- The canvas is a React Flow graph synced through Liveblocks (`useLiveblocksFlow`). The live copy is in the room; `workflows.graph` (jsonb) is only the snapshot saved by the Run action for the server to read.
+- Node types live in `nodes/node-registry.ts` (`nodeRegistry`: fields, outputs, kind, icon). Add a node with a registry entry plus an executor in `nodes/node-executors.ts` (the `satisfies Record<ActionNodeType, NodeExecutor>` check enforces one per action node). Node data must stay plain JSON since it syncs through Liveblocks.
+- Run flow: `RunButton` pre-flights with `validateGraph` (`lib/validate-graph.ts`), then `runWorkflowAction` re-validates in `saveWorkflowGraph`, saves, and triggers the `run-workflow` task (`tasks/run-workflow.ts`). The task topologically sorts the connected nodes and shares one Browserbase/Stagehand session across steps (needs `BROWSERBASE_API_KEY`, which `.env.example` lacks).- Data passthrough: fields hold `{{ <nodeId>.<path> }}` tokens. The Editor tab's Connections chips come from `hooks/use-upstream-connections.ts` (all ancestors, not just direct parents), and `lib/interpolate.ts` resolves tokens at run time from each node's returned output. Keep a node's `outputs` in the registry in step with what its executor returns.
 - `error.tsx` files take the `retry` prop (stable since Next.js 16.3).
 - Sidebar links to a workflow go through `SidebarMenuButton asChild` + `Link`, with `isActive` derived from `usePathname()`.
 

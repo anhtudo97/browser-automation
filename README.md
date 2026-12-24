@@ -22,7 +22,7 @@ Set these in `.env.local` (template: [.env.example](.env.example)). Never commit
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_*_URL` | Clerk auth and organizations                                                       |
 | `DATABASE_URL`                                                             | Postgres connection                                                                                 |
-| `TRIGGER_SECRET_KEY`                                                       | Triggering Trigger.dev tasks from the app (Development key)                                         |
+| `TRIGGER_SECRET_KEY`                                                       | Triggering runs and minting the realtime run token (Development key)                                |
 | `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY`, `LIVEBLOCKS_SECRET_KEY`               | Realtime canvas (rooms, presence, cursors)                                                          |
 | `BROWSERBASE_API_KEY`                                                      | Browser sessions and the LLM gateway used by browser steps. Read by the run task; not in `.env.example` yet |
 
@@ -54,7 +54,7 @@ Workflows belong to the active Clerk organization. The sidebar lists them, creat
 
 ### Editor
 
-- **Canvas**: a React Flow graph synced live between collaborators through Liveblocks (presence, cursors, avatars). Every workflow starts with one `Start` trigger node.
+- **Canvas**: a React Flow graph synced live between collaborators through Liveblocks (presence, cursors, avatars). Every workflow starts with one `Start` trigger node. Nodes list their filled-in fields and reflect the latest run.
 - **Right sidebar**: a header with the actions menu (delete) and the **Run** button, plus two tabs. **Toolbar** adds nodes to the canvas. **Editor** edits the selected node's fields.
 - **Logs**: still a placeholder.
 
@@ -70,7 +70,9 @@ A field can reference the output of any node upstream of it with `{{ <nodeId>.<p
 
 ### Running
 
-**Run** validates the graph in the browser ([validate-graph.ts](features/workflows/lib/validate-graph.ts): exactly one Start, at least one edge, no cycles). The `runWorkflowAction` server action then re-validates, saves the graph to `workflows.graph` and triggers the `run-workflow` Trigger.dev task. The task loads the saved graph, runs the connected nodes in dependency order (topological sort) and keeps one Browserbase session open for the whole run. Per-node progress is not reported back to the UI yet.
+**Run** validates the graph in the browser ([validate-graph.ts](features/workflows/lib/validate-graph.ts): exactly one Start, at least one edge, no cycles). The `runWorkflowAction` server action then re-validates, saves the graph to `workflows.graph` and triggers the `run-workflow` Trigger.dev task. The task loads the saved graph, runs the connected nodes in dependency order (topological sort) and keeps one Browserbase session open for the whole run. ### Live run status
+
+The task publishes each node's status (`pending`, `running`, `done`, `failed`) to the run's metadata. The page mints a read-only Trigger.dev public token scoped to the `workflow:<id>` tag (valid for 1 hour; reload the page after that), and [workflow-runs-provider.tsx](features/workflows/components/workflow-runs-provider.tsx) subscribes to the matching runs. On the canvas, the running node shows a spinner and a blue border, and a failed node shows a red border. Only the latest run is shown.
 
 Files in `app/(dashboard)/workflows/[id]/`:
 

@@ -1,11 +1,13 @@
 import { auth } from "@clerk/nextjs/server"
+import { auth as triggerAuth } from "@trigger.dev/sdk"
+import { ReactFlowProvider } from "@xyflow/react"
 import { notFound } from "next/navigation"
 
 import { Room } from "@/features/workflows/components/room"
+import { WorkflowRunsProvider } from "@/features/workflows/components/workflow-runs-provider"
 import { WorkflowShell } from "@/features/workflows/components/workflow-shell"
 import { getWorkflow } from "@/features/workflows/data"
 import { liveblocks } from "@/lib/liveblocks"
-import { ReactFlowProvider } from "@xyflow/react"
 
 export default async function Page({
   params,
@@ -13,8 +15,7 @@ export default async function Page({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  // Signed-out visitors are redirected to sign-in; middleware no longer gates this.
-  const { orgId } = await auth.protect()
+  const { orgId } = await auth()
   if (!orgId) notFound()
 
   const workflow = await getWorkflow(orgId, id)
@@ -33,10 +34,25 @@ export default async function Page({
     },
   })
 
+  // A read-only token scoped to this workflow's run tag, so the client can
+  // subscribe to its runs in realtime. Good for ~an hour of an open canvas.
+  const runsToken = await triggerAuth.createPublicToken({
+    scopes: {
+      read: {
+        tags: [`workflow:${id}`],
+      },
+    },
+    expirationTime: "1hr",
+  })
+
+  // The canvas and the sidebar's node palette live in separate components, so a
+  // single ReactFlowProvider wraps both to give them one shared React Flow store.
   return (
     <Room roomId={id}>
       <ReactFlowProvider>
-        <WorkflowShell workflowId={id} />
+        <WorkflowRunsProvider workflowId={id} accessToken={runsToken}>
+          <WorkflowShell workflowId={id} />
+        </WorkflowRunsProvider>
       </ReactFlowProvider>
     </Room>
   )

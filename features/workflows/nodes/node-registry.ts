@@ -1,5 +1,11 @@
 import type { Node } from "@xyflow/react"
-import { Globe, MousePointerClick, Wand2, type LucideIcon } from "lucide-react"
+import {
+  Globe,
+  MousePointerClick,
+  ScanText,
+  Wand2,
+  type LucideIcon,
+} from "lucide-react"
 
 export type StepNodeKind = "trigger" | "action"
 
@@ -78,6 +84,23 @@ export const nodeRegistry = {
       { path: "message", label: "Message" },
       { path: "url", label: "URL" },
     ],
+  },
+  extract: {
+    type: "extract",
+    kind: "action",
+    label: "Extract",
+    icon: ScanText,
+    accent: "bg-amber-500 text-white",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        placeholder: "Get the title and price of the first product",
+        multiline: true,
+        required: true,
+      },
+    ],
+    outputs: [{ path: "result", label: "Result" }],
   },
 } satisfies Record<string, NodeDefinition>
 

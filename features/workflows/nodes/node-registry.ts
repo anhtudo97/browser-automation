@@ -1,8 +1,10 @@
 import type { Node } from "@xyflow/react"
 import {
+  Bot,
   Globe,
   MousePointerClick,
   ScanText,
+  ScanSearch,
   Wand2,
   type LucideIcon,
 } from "lucide-react"
@@ -101,6 +103,44 @@ export const nodeRegistry = {
       },
     ],
     outputs: [{ path: "result", label: "Result" }],
+  },
+  observe: {
+    type: "observe",
+    kind: "action",
+    label: "Observe",
+    icon: ScanSearch,
+    accent: "bg-rose-500 text-white",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        placeholder: "Find the buttons in the navigation bar",
+        multiline: true,
+        required: true,
+      },
+    ],
+    outputs: [{ path: "matches", label: "Matches" }],
+  },
+  agent: {
+    type: "agent",
+    kind: "action",
+    label: "Agent",
+    icon: Bot,
+    accent: "bg-sky-500 text-white",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        placeholder: "Search for wireless headphones and open the first result",
+        multiline: true,
+        required: true,
+      },
+    ],
+    outputs: [
+      { path: "success", label: "Success" },
+      { path: "message", label: "Message" },
+      { path: "completed", label: "Completed" },
+    ],
   },
 } satisfies Record<string, NodeDefinition>
 

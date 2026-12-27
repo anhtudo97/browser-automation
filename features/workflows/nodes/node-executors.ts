@@ -5,7 +5,9 @@ import type {
   NodeType,
 } from "@/features/workflows/nodes/node-registry"
 import { act } from "./act"
+import { agent } from "./agent"
 import { extract } from "./extract"
+import { observe } from "./observe"
 import { openUrl } from "./open-url"
 
 export type NodeContext = {
@@ -25,4 +27,11 @@ export const nodeExecutors: Partial<Record<NodeType, NodeExecutor>> = {
       stagehand: await getStagehand(),
       instruction: values.instruction,
     }),
+  observe: async ({ values, getStagehand }) =>
+    observe({
+      stagehand: await getStagehand(),
+      instruction: values.instruction,
+    }),
+  agent: async ({ values, getStagehand }) =>
+    agent({ stagehand: await getStagehand(), instruction: values.instruction }),
 } satisfies Record<ActionNodeType, NodeExecutor>

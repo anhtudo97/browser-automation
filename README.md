@@ -18,13 +18,13 @@ npm run dev            # http://localhost:3000
 
 Set these in `.env.local` (template: [.env.example](.env.example)). Never commit real keys.
 
-| Variable                                                                   | Used for                                                                                            |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_*_URL` | Clerk auth and organizations                                                       |
-| `DATABASE_URL`                                                             | Postgres connection                                                                                 |
-| `TRIGGER_SECRET_KEY`                                                       | Triggering runs and minting the realtime run token (Development key)                                |
-| `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY`, `LIVEBLOCKS_SECRET_KEY`               | Realtime canvas (rooms, presence, cursors)                                                          |
-| `BROWSERBASE_API_KEY`                                                      | Browser sessions and the LLM gateway used by browser steps. Read by the run task; not in `.env.example` yet |
+| Variable                                                                           | Used for                                                                                                    |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_*_URL` | Clerk auth and organizations                                                                                |
+| `DATABASE_URL`                                                                     | Postgres connection                                                                                         |
+| `TRIGGER_SECRET_KEY`                                                               | Triggering runs and minting the realtime run token (Development key)                                        |
+| `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY`, `LIVEBLOCKS_SECRET_KEY`                       | Realtime canvas (rooms, presence, cursors)                                                                  |
+| `BROWSERBASE_API_KEY`                                                              | Browser sessions and the LLM gateway used by browser steps. Read by the run task; not in `.env.example` yet |
 
 ## Database
 
@@ -62,7 +62,18 @@ Workflows belong to the active Clerk organization. The sidebar lists them, creat
 
 Node types are declared in [features/workflows/nodes/node-registry.ts](features/workflows/nodes/node-registry.ts): label, icon, editable `fields` and the `outputs` the node produces. Executors sit next to it in `node-executors.ts` (one per action node, e.g. `open-url.ts`). To add a node, add a registry entry and an executor.
 
-Current nodes: `Start` (trigger) and `Open URL` (action; outputs `url` and `title`).
+| Node       | Field       | Does                                                               | Outputs                               |
+| ---------- | ----------- | ------------------------------------------------------------------ | ------------------------------------- |
+| `Start`    | none        | Trigger; every workflow has one                                    | none                                  |
+| `Open URL` | URL         | Loads a page                                                       | `url`, `title`                        |
+| `Act`      | Instruction | One action on the page (click, type, scroll)                       | `success`, `message`, `url`           |
+| `Extract`  | Instruction | Reads the described data off the page                              | `result`                              |
+| `Observe`  | Instruction | Finds actionable elements                                          | `matches` (`selector`, `description`) |
+| `Agent`    | Instruction | Multi-step task: decides and performs one step at a time, up to 10 | `success`, `message`, `completed`     |
+
+`Act`, `Extract`, `Observe` and `Agent` use [Stagehand](https://docs.stagehand.dev) with a model served through Browserbase's Model Gateway. An `Act` or `Agent` step that returns `success: false` still shows as done; a later node can read the value. Stagehand v4 has no built-in agent, so `Agent` is our own loop in [agent.ts](features/workflows/nodes/agent.ts).
+
+`Agent` chooses actions and URLs based on page content, so a hostile page could try to steer it. Don't point it at untrusted sites while the session can reach anything sensitive.
 
 ### Passing data between nodes
 
@@ -70,7 +81,11 @@ A field can reference the output of any node upstream of it with `{{ <nodeId>.<p
 
 ### Running
 
-**Run** validates the graph in the browser ([validate-graph.ts](features/workflows/lib/validate-graph.ts): exactly one Start, at least one edge, no cycles). The `runWorkflowAction` server action then re-validates, saves the graph to `workflows.graph` and triggers the `run-workflow` Trigger.dev task. The task loads the saved graph, runs the connected nodes in dependency order (topological sort) and keeps one Browserbase session open for the whole run. ### Live run status
+**Run** validates the graph in the browser ([validate-graph.ts](features/workflows/lib/validate-graph.ts): exactly one Start, at least one edge, no cycles). The `runWorkflowAction` server action then re-validates, saves the graph to `workflows.graph` and triggers the `run-workflow` Trigger.dev task. The task loads the saved graph, runs the connected nodes in dependency order (topological sort) and keeps one Browserbase session open for the whole run.
+
+A failed run is retried (up to 3 attempts, see `retries` in [trigger.config.ts](trigger.config.ts)) from the first node, so clicks and form submissions can happen more than once.
+
+### Live run status
 
 The task publishes each node's status (`pending`, `running`, `done`, `failed`) to the run's metadata. The page mints a read-only Trigger.dev public token scoped to the `workflow:<id>` tag (valid for 1 hour; reload the page after that), and [workflow-runs-provider.tsx](features/workflows/components/workflow-runs-provider.tsx) subscribes to the matching runs. On the canvas, the running node shows a spinner and a blue border, and a failed node shows a red border. Only the latest run is shown.
 
@@ -90,26 +105,28 @@ npx trigger.dev@4.9.3 login   # once per machine
 npx trigger.dev@4.9.3 dev     # local worker; keep it running next to npm run dev
 ```
 
+**Known issue:** `trigger.config.ts` sets `dirs: ["./trigger"]`, which does not include `features/workflows/tasks/`, so the worker does not pick up `run-workflow`. Add that folder to `dirs` before using **Run**.
+
 Keep the CLI version, `@trigger.dev/sdk` and the Trigger.dev extensions package in step. The app needs a Development `TRIGGER_SECRET_KEY` in `.env.local` to trigger runs, and the task needs `BROWSERBASE_API_KEY` in its environment.
 
 ## Scripts
 
-| Script                 | Description                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`          | Start the dev server                                                         |
-| `npm run build`        | Production build                                                             |
-| `npm run start`        | Serve the production build                                                   |
-| `npm run lint`         | ESLint (`eslint-config-next`)                                                |
-| `npm run format`       | Format `**/*.{ts,tsx}` with Prettier                                         |
-| `npm run format:check` | Check formatting without writing (used by CI)                                |
-| `npm run typecheck`    | `tsc --noEmit`                                                               |
-| `npm run db:up`        | Start Postgres (Docker)                                                      |
-| `npm run db:down`      | Stop Postgres, keeping data                                                  |
-| `npm run db:generate`  | Create a SQL migration from the schema                                       |
-| `npm run db:migrate`   | Apply pending migrations                                                     |
-| `npm run db:push`      | Push the schema without a migration file                                     |
-| `npm run db:studio`    | Open Drizzle Studio                                                          |
-| `npm run trigger`      | Trigger.dev dev worker (runs `trigger.dev@latest`; pin 4.9.3 to match the SDK) |
+| Script                 | Description                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Start the dev server                                                                              |
+| `npm run build`        | Production build                                                                                  |
+| `npm run start`        | Serve the production build                                                                        |
+| `npm run lint`         | ESLint (`eslint-config-next`); currently crashes, typescript-eslint does not support TypeScript 7 |
+| `npm run format`       | Format `**/*.{ts,tsx}` with Prettier                                                              |
+| `npm run format:check` | Check formatting without writing (used by CI)                                                     |
+| `npm run typecheck`    | `tsc --noEmit`                                                                                    |
+| `npm run db:up`        | Start Postgres (Docker)                                                                           |
+| `npm run db:down`      | Stop Postgres, keeping data                                                                       |
+| `npm run db:generate`  | Create a SQL migration from the schema                                                            |
+| `npm run db:migrate`   | Apply pending migrations                                                                          |
+| `npm run db:push`      | Push the schema without a migration file                                                          |
+| `npm run db:studio`    | Open Drizzle Studio                                                                               |
+| `npm run trigger`      | Trigger.dev dev worker (runs `trigger.dev@latest`; pin 4.9.3 to match the SDK)                    |
 
 ## Project structure
 

@@ -25,6 +25,7 @@ Set these in `.env.local` (template: [.env.example](.env.example)). Never commit
 | `TRIGGER_SECRET_KEY`                                                               | Triggering runs and minting the realtime run token (Development key)                                        |
 | `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY`, `LIVEBLOCKS_SECRET_KEY`                       | Realtime canvas (rooms, presence, cursors)                                                                  |
 | `BROWSERBASE_API_KEY`                                                              | Browser sessions and the LLM gateway used by browser steps. Read by the run task; not in `.env.example` yet |
+| `RESEND_API_KEY`                                                                   | Sending email ([Resend](https://resend.com)). Not used by any node yet; not in `.env.example` yet           |
 
 ## Database
 
@@ -74,6 +75,8 @@ Node types are declared in [features/workflows/nodes/node-registry.ts](features/
 `Act`, `Extract`, `Observe` and `Agent` use [Stagehand](https://docs.stagehand.dev) with a model served through Browserbase's Model Gateway. An `Act` or `Agent` step that returns `success: false` still shows as done; a later node can read the value. Stagehand v4 has no built-in agent, so `Agent` is our own loop in [agent.ts](features/workflows/nodes/agent.ts).
 
 `Agent` chooses actions and URLs based on page content, so a hostile page could try to steer it. Don't point it at untrusted sites while the session can reach anything sensitive.
+
+**Send email is not available yet.** [send-email.ts](features/workflows/nodes/send-email.ts) sends an email through Resend (`to`, `subject`, `body` as HTML; returns `id`), but it has no registry entry or executor, so you cannot add it to a workflow. It sends from `onboarding@resend.dev`, a sandbox address that only delivers to your own Resend account's email; to reach anyone else, verify a domain and change `from`.
 
 ### Passing data between nodes
 
@@ -138,7 +141,7 @@ components/ui/        shadcn/ui components
 features/workflows/   components/, hooks/, lib/ (validate, interpolate), nodes/ (registry, executors),
                       tasks/ (Trigger.dev run task), actions.ts, data.ts
 hooks/                React hooks
-lib/                  Utilities (cn, Liveblocks server client, ...)
+lib/                  Utilities (cn, Liveblocks and Resend server clients, ...)
 lib/db/               Drizzle client, schema and migrations/
 trigger/              Trigger.dev sample task
 templates/            Reference copies of node-registry and right-sidebar

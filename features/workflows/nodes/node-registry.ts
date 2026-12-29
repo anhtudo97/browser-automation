@@ -7,6 +7,9 @@ import {
   ScanSearch,
   Wand2,
   type LucideIcon,
+  Mail,
+  Eye,
+  Pointer,
 } from "lucide-react"
 
 export type StepNodeKind = "trigger" | "action"
@@ -70,7 +73,7 @@ export const nodeRegistry = {
     type: "act",
     kind: "action",
     label: "Act",
-    icon: Wand2,
+    icon: Pointer,
     accent: "bg-violet-500 text-white",
     fields: [
       {
@@ -97,41 +100,45 @@ export const nodeRegistry = {
       {
         key: "instruction",
         label: "Instruction",
-        placeholder: "Get the title and price of the first product",
+        placeholder: "Extract the product price",
         multiline: true,
         required: true,
       },
     ],
-    outputs: [{ path: "result", label: "Result" }],
+    outputs: [{ path: "extraction", label: "Extraction" }],
   },
   observe: {
     type: "observe",
     kind: "action",
     label: "Observe",
-    icon: ScanSearch,
-    accent: "bg-rose-500 text-white",
+    icon: Eye,
+    accent: "bg-sky-500 text-white",
     fields: [
       {
         key: "instruction",
         label: "Instruction",
-        placeholder: "Find the buttons in the navigation bar",
+        placeholder: "Find the sign in button",
         multiline: true,
         required: true,
       },
     ],
-    outputs: [{ path: "matches", label: "Matches" }],
+    outputs: [
+      { path: "matches", label: "Matches" },
+      { path: "matches[0].selector", label: "Selector" },
+      { path: "matches[0].description", label: "Description" },
+    ],
   },
   agent: {
     type: "agent",
     kind: "action",
     label: "Agent",
     icon: Bot,
-    accent: "bg-sky-500 text-white",
+    accent: "bg-rose-500 text-white",
     fields: [
       {
         key: "instruction",
         label: "Instruction",
-        placeholder: "Search for wireless headphones and open the first result",
+        placeholder: "Search for the stock price of NVDA",
         multiline: true,
         required: true,
       },
@@ -141,6 +148,35 @@ export const nodeRegistry = {
       { path: "message", label: "Message" },
       { path: "completed", label: "Completed" },
     ],
+  },
+  "send-email": {
+    type: "send-email",
+    kind: "action",
+    label: "Send Email",
+    icon: Mail,
+    accent: "bg-teal-500 text-white",
+    fields: [
+      {
+        key: "to",
+        label: "To",
+        placeholder: "person@example.com",
+        required: true,
+      },
+      {
+        key: "subject",
+        label: "Subject",
+        placeholder: "Hello",
+        required: true,
+      },
+      {
+        key: "body",
+        label: "Body",
+        placeholder: "Write your message…",
+        multiline: true,
+        required: true,
+      },
+    ],
+    outputs: [{ path: "id", label: "Email ID" }],
   },
 } satisfies Record<string, NodeDefinition>
 

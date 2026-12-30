@@ -49,7 +49,7 @@ Workflows belong to the active Clerk organization. The sidebar lists them, creat
 | Route             | Shows                                                  |
 | ----------------- | ------------------------------------------------------ |
 | `/`               | "No workflow selected" empty state                     |
-| `/workflows/[id]` | Editor: Canvas, Logs (placeholder) and a right sidebar |
+| `/workflows/[id]` | Editor: Canvas, Logs and a right sidebar               |
 
 `/workflows/[id]` loads the workflow by ID and the active organization, calls `notFound()` when there is no match, and opens a Liveblocks room (room ID = workflow ID, access limited to the organization).
 
@@ -57,7 +57,7 @@ Workflows belong to the active Clerk organization. The sidebar lists them, creat
 
 - **Canvas**: a React Flow graph synced live between collaborators through Liveblocks (presence, cursors, avatars). Every workflow starts with one `Start` trigger node. Nodes list their filled-in fields and reflect the latest run.
 - **Right sidebar**: a header with the actions menu (delete) and the **Run** button, plus two tabs. **Toolbar** adds nodes to the canvas. **Editor** edits the selected node's fields.
-- **Logs**: still a placeholder.
+- **Logs**: below the canvas. Lists the last 24 hours of runs, newest first, each with its steps and how long they took. A running step spins, a failed one is red and one that never ran is dimmed. Click a step to select it; click it again to deselect.
 
 ### Nodes
 

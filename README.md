@@ -108,7 +108,7 @@ npx trigger.dev@4.9.3 login   # once per machine
 npx trigger.dev@4.9.3 dev     # local worker; keep it running next to npm run dev
 ```
 
-**Known issue:** `trigger.config.ts` sets `dirs: ["./trigger"]`, which does not include `features/workflows/tasks/`, so the worker does not pick up `run-workflow`. Add that folder to `dirs` before using **Run**.
+`trigger.config.ts` scans `features/workflows/tasks/` for `run-workflow` and builds with the `react-server` condition, which the task needs to import the `server-only` database client. Restart the worker after changing `dirs` or `build`.
 
 Keep the CLI version, `@trigger.dev/sdk` and the Trigger.dev extensions package in step. The app needs a Development `TRIGGER_SECRET_KEY` in `.env.local` to trigger runs, and the task needs `BROWSERBASE_API_KEY` in its environment.
 

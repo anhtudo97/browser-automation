@@ -18,5 +18,10 @@ export default defineConfig({
       randomize: true,
     },
   },
-  dirs: ["./trigger"],
+  dirs: ["features"],
+  build: {
+    // Stagehand loads its extension zip from a path relative to its own files,
+    // so it must run from node_modules rather than be bundled into the worker.
+    external: ["@browserbasehq/stagehand"],
+  },
 })

@@ -2,6 +2,8 @@ import toposort from "toposort"
 import { logger, metadata, task } from "@trigger.dev/sdk"
 import { browserbase, Stagehand } from "@browserbasehq/stagehand"
 import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
+import type { NodeType } from "@/features/workflows/nodes/node-registry"
+import { capRunSteps } from "@/features/workflows/lib/cap-run-steps"
 import {
   interpolate,
   type NodeOutputs,
@@ -9,10 +11,19 @@ import {
 import { getWorkflow } from "@/features/workflows/data"
 
 // One entry per node the run will walk, published to the run's metadata under
-// "steps" so the canvas can watch each node move through its lifecycle live.
+// "steps" so the client can watch each node move through its lifecycle live.
 export type RunStep = {
   nodeId: string
+  // Copied off the node when the run starts, so a past run still reads correctly
+  // after its node is renamed or deleted. type keys into nodeRegistry (icon).
+  type: NodeType
+  title: string
   status: "pending" | "running" | "done" | "failed"
+  // Set once an executor finishes or throws; a trigger has none.
+  durationMs?: number
+  // What the node returned. Capped in metadata, complete in the run's output.
+  output?: unknown
+  error?: string
 }
 
 // The Trigger.dev task the Run button fires. It loads the saved graph, works out
@@ -43,11 +54,12 @@ export const runWorkflowTask = task({
     // Seed every step as "pending" up front and publish, so the canvas can render
     // the full run as a list of spinners before any node starts. We mutate these
     // entries in place and re-publish on every status change below.
-    const steps: RunStep[] = order.map((nodeId) => ({
-      nodeId,
-      status: "pending",
-    }))
-    metadata.set("steps", steps)
+    const steps: RunStep[] = order.map((nodeId) => {
+      const { type, title } = byId.get(nodeId)!.data
+      return { nodeId, type, title, status: "pending" }
+    })
+    const publishSteps = () => metadata.set("steps", capRunSteps(steps))
+    publishSteps()
 
     // The run owns one Browserbase session, opened lazily on the first browser step
     // and reused by every later one, so the recording spans the whole flow. The
@@ -79,38 +91,49 @@ export const runWorkflowTask = task({
       logger.log(`Running step: ${node.data.title}`)
 
       const executor = nodeExecutors[node.data.type]
-      if (!executor) continue
+      // A trigger has nothing to execute: the run starting is all it does.
+      if (!executor) {
+        step.status = "done"
+        publishSteps()
+        continue
+      }
 
       // Mark running before the executor and flush immediately: the "done" set
       // below happens before the SDK's next background flush, so without forcing
       // it here the "running" state is overwritten and the canvas never spins.
       step.status = "running"
-      metadata.set("steps", steps)
+      publishSteps()
       await metadata.flush()
 
-      // Swap {{ nodeId.path }} placeholders for upstream output before running.
-      const values = Object.fromEntries(
-        Object.entries(node.data.values).map(([key, text]) => [
-          key,
-          interpolate({ text, outputs }),
-        ])
-      )
+      const startedAt = performance.now()
+      const elapsedMs = () => Math.round(performance.now() - startedAt)
 
       try {
+        // Swap {{ nodeId.path }} placeholders for upstream output before running.
+        const values = Object.fromEntries(
+          Object.entries(node.data.values).map(([key, text]) => [
+            key,
+            interpolate({ text, outputs }),
+          ])
+        )
         outputs[id] = await executor({ values, getStagehand })
       } catch (error) {
         // Flush the "failed" state before the throw unwinds the run: a thrown run
-        // returns no output, so this flushed metadata is the only way the canvas
-        // ever learns which node failed.
+        // returns no output, so this flushed metadata is the only way the client
+        // ever learns which node failed and why.
         step.status = "failed"
-        metadata.set("steps", steps)
+        step.durationMs = elapsedMs()
+        step.error = error instanceof Error ? error.message : String(error)
+        publishSteps()
         await metadata.flush()
         await stagehand?.close()
         throw error
       }
 
       step.status = "done"
-      metadata.set("steps", steps)
+      step.durationMs = elapsedMs()
+      step.output = outputs[id]
+      publishSteps()
     }
 
     await stagehand?.close()

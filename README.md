@@ -57,7 +57,7 @@ Workflows belong to the active Clerk organization. The sidebar lists them, creat
 
 - **Canvas**: a React Flow graph synced live between collaborators through Liveblocks (presence, cursors, avatars). Every workflow starts with one `Start` trigger node. Nodes list their filled-in fields and reflect the latest run.
 - **Right sidebar**: a header with the actions menu (delete) and the **Run** button, plus two tabs. **Toolbar** adds nodes to the canvas. **Editor** edits the selected node's fields.
-- **Logs**: below the canvas. Lists the last 24 hours of runs, newest first, each with its steps and how long they took. A running step spins, a failed one is red and one that never ran is dimmed. Click a step to select it; click it again to deselect.
+- **Logs**: below the canvas. Lists the last 24 hours of runs, newest first, each with its steps and how long they took. A running step spins, a failed one is red and one that never ran is dimmed. Click a step to select it and see its output as JSON, or its error if it failed, beside the list; click it again to deselect.
 
 ### Nodes
 

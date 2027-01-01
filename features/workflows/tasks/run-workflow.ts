@@ -79,6 +79,16 @@ export const runWorkflowTask = task({
       return stagehand
     }
 
+    // Closing Stagehand leaves the browser open, so close both. The finally keeps
+    // a failed Stagehand close from leaving the Browserbase session running.
+    const closeSession = async () => {
+      try {
+        await stagehand?.close()
+      } finally {
+        await browser?.close()
+      }
+    }
+
     // Each node's result, keyed by its id, so later nodes can pull from it.
     // Because we walk in dependency order, every id a node references is already
     // populated by the time we run it.
@@ -126,7 +136,7 @@ export const runWorkflowTask = task({
         step.error = error instanceof Error ? error.message : String(error)
         publishSteps()
         await metadata.flush()
-        await stagehand?.close()
+        await closeSession()
         throw error
       }
 
@@ -136,7 +146,7 @@ export const runWorkflowTask = task({
       publishSteps()
     }
 
-    await stagehand?.close()
+    await closeSession()
 
     return { steps }
   },

@@ -1,4 +1,4 @@
-# browser-automation
+# Browser automation
 
 Next.js (App Router) + React + Tailwind CSS v4 + shadcn/ui, written in TypeScript. A visual workflow editor for browser automation: build a flow on a shared canvas, run it as a Trigger.dev task, and drive a Browserbase browser session.
 
@@ -46,10 +46,10 @@ PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is a
 
 Workflows belong to the active Clerk organization. The sidebar lists them, creates new ones and highlights the one that is open.
 
-| Route             | Shows                                                  |
-| ----------------- | ------------------------------------------------------ |
-| `/`               | "No workflow selected" empty state                     |
-| `/workflows/[id]` | Editor: Canvas, Logs and a right sidebar               |
+| Route             | Shows                                    |
+| ----------------- | ---------------------------------------- |
+| `/`               | "No workflow selected" empty state       |
+| `/workflows/[id]` | Editor: Canvas, Logs and a right sidebar |
 
 `/workflows/[id]` loads the workflow by ID and the active organization, calls `notFound()` when there is no match, and opens a Liveblocks room (room ID = workflow ID, access limited to the organization).
 

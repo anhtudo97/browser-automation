@@ -12,12 +12,46 @@ type WorkflowRun = ReturnType<
   typeof useRealtimeRunsWithTag<typeof runWorkflowTask>
 >["runs"][number]
 
+export interface WorkflowRunSummary {
+  id: string
+  createdAt: Date
+  status: WorkflowRun["status"]
+  // True while the run is queued or executing, i.e. still producing steps. A
+  // step left "running" on a run that isn't live was cut off (canceled, timed
+  // out, crashed) and will never finish.
+  isLive: boolean
+  steps: RunStep[]
+  // Why the run failed. Also covers failures before any step, such as a cycle.
+  errorMessage?: string
+}
+
 interface WorkflowRunsContextValue {
-  runs: WorkflowRun[]
+  // Newest first. The realtime subscription only reaches back 24 hours.
+  runs: WorkflowRunSummary[]
+  // A problem with the subscription itself, not with any one run.
   error?: Error
 }
 
 const WorkflowRunsContext = createContext<WorkflowRunsContextValue | null>(null)
+
+// Prefer the run's final output steps (complete, and guaranteed once it
+// succeeds) and fall back to the metadata steps published while it runs, which
+// are all a failed run leaves behind.
+function summarizeRun(run: WorkflowRun): WorkflowRunSummary {
+  const metadataSteps = run.metadata?.steps as RunStep[] | undefined
+
+  return {
+    id: run.id,
+    createdAt: run.createdAt,
+    status: run.status,
+    isLive:
+      run.status === "QUEUED" ||
+      run.status === "DEQUEUED" ||
+      run.status === "EXECUTING",
+    steps: run.output?.steps ?? metadataSteps ?? [],
+    errorMessage: run.error?.message,
+  }
+}
 
 interface WorkflowRunsProviderProps {
   workflowId: string
@@ -41,7 +75,12 @@ export function WorkflowRunsProvider({
   )
 
   const value = useMemo<WorkflowRunsContextValue>(
-    () => ({ runs, error }),
+    () => ({
+      runs: runs
+        .map(summarizeRun)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      error,
+    }),
     [runs, error]
   )
 
@@ -52,7 +91,8 @@ export function WorkflowRunsProvider({
   )
 }
 
-function useWorkflowRuns() {
+// Every run of this workflow with its steps.
+export function useWorkflowRuns() {
   const ctx = useContext(WorkflowRunsContext)
   if (!ctx) {
     throw new Error(
@@ -64,28 +104,12 @@ function useWorkflowRuns() {
 
 interface LatestRunSteps {
   steps: RunStep[]
-  // True while the latest run is queued or executing — i.e. still producing steps.
   isLive: boolean
 }
 
-// The steps of the most recent run, plus whether it's still going. Prefer the
-// run's final output steps (guaranteed once it succeeds) and fall back to the
-// live metadata steps the task publishes while it runs.
+// The steps of the most recent run, plus whether it's still going.
 export function useLatestRunSteps(): LatestRunSteps {
-  const { runs } = useWorkflowRuns()
+  const latest = useWorkflowRuns().runs.at(0)
 
-  return useMemo<LatestRunSteps>(() => {
-    const latest = runs.reduce<WorkflowRun | undefined>((newest, run) => {
-      if (!newest || run.createdAt > newest.createdAt) return run
-      return newest
-    }, undefined)
-
-    if (!latest) return { steps: [], isLive: false }
-
-    const isLive = latest.status === "QUEUED" || latest.status === "EXECUTING"
-    const metadataSteps = latest.metadata?.steps as RunStep[] | undefined
-    const steps = latest.output?.steps ?? metadataSteps ?? []
-
-    return { steps, isLive }
-  }, [runs])
+  return { steps: latest?.steps ?? [], isLive: latest?.isLive ?? false }
 }

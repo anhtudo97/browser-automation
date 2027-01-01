@@ -1,4 +1,4 @@
-# browser-automation
+# Browser automation
 
 Next.js (App Router) + React + Tailwind CSS v4 + shadcn/ui, written in TypeScript. A visual workflow editor for browser automation: build a flow on a shared canvas, run it as a Trigger.dev task, and drive a Browserbase browser session.
 
@@ -46,10 +46,10 @@ PostgreSQL 17 runs in Docker ([docker-compose.yml](docker-compose.yml)) and is a
 
 Workflows belong to the active Clerk organization. The sidebar lists them, creates new ones and highlights the one that is open.
 
-| Route             | Shows                                                  |
-| ----------------- | ------------------------------------------------------ |
-| `/`               | "No workflow selected" empty state                     |
-| `/workflows/[id]` | Editor: Canvas, Logs (placeholder) and a right sidebar |
+| Route             | Shows                                    |
+| ----------------- | ---------------------------------------- |
+| `/`               | "No workflow selected" empty state       |
+| `/workflows/[id]` | Editor: Canvas, Logs and a right sidebar |
 
 `/workflows/[id]` loads the workflow by ID and the active organization, calls `notFound()` when there is no match, and opens a Liveblocks room (room ID = workflow ID, access limited to the organization).
 
@@ -57,7 +57,7 @@ Workflows belong to the active Clerk organization. The sidebar lists them, creat
 
 - **Canvas**: a React Flow graph synced live between collaborators through Liveblocks (presence, cursors, avatars). Every workflow starts with one `Start` trigger node. Nodes list their filled-in fields and reflect the latest run.
 - **Right sidebar**: a header with the actions menu (delete) and the **Run** button, plus two tabs. **Toolbar** adds nodes to the canvas. **Editor** edits the selected node's fields.
-- **Logs**: still a placeholder.
+- **Logs**: below the canvas. Lists the last 24 hours of runs, newest first, each with its steps and how long they took. A running step spins, a failed one is red and one that never ran is dimmed. Click a step to select it and see its output as JSON, or its error if it failed, beside the list; click it again to deselect.
 
 ### Nodes
 
@@ -108,7 +108,7 @@ npx trigger.dev@4.9.3 login   # once per machine
 npx trigger.dev@4.9.3 dev     # local worker; keep it running next to npm run dev
 ```
 
-**Known issue:** `trigger.config.ts` sets `dirs: ["./trigger"]`, which does not include `features/workflows/tasks/`, so the worker does not pick up `run-workflow`. Add that folder to `dirs` before using **Run**.
+`trigger.config.ts` scans `features/workflows/tasks/` for `run-workflow` and builds with the `react-server` condition, which the task needs to import the `server-only` database client. Restart the worker after changing `dirs` or `build`.
 
 Keep the CLI version, `@trigger.dev/sdk` and the Trigger.dev extensions package in step. The app needs a Development `TRIGGER_SECRET_KEY` in `.env.local` to trigger runs, and the task needs `BROWSERBASE_API_KEY` in its environment.
 

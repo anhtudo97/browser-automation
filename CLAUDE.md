@@ -52,7 +52,7 @@ Before finishing a change, run `npm run format:check` and `npm run typecheck`. B
 - Conventional Commits, enforced by commitlint via the Husky `commit-msg` hook: `type(scope): subject` with types such as `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 - Husky hooks install via the `prepare` script on `npm install`. Never bypass with `--no-verify`.
 - Don't add AI/tool attribution to commit messages.
-- There is no `pre-commit` hook and no `test` script yet.
+- The Husky `pre-commit` hook runs `lint-staged` (Prettier write on staged `*.{ts,tsx}`, config in `package.json`), then `npm run typecheck` on the whole project. There is no `test` script yet.
 
 ## Editor
 

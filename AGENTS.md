@@ -20,3 +20,40 @@ Three edits, all under `features/workflows/nodes/`:
 
 The run task and the canvas step node are registry-driven — never touch them to add
 a node.
+
+## Browserbase observability
+
+Session recordings, replays, live view, and logs come from the core Browserbase SDK
+(`@browserbasehq/sdk`) — not Stagehand. Before building any observability feature, consult
+Browserbase's observability docs:
+https://docs.browserbase.com/platform/browser/observability
+
+Session replay specifically — retrieving a session's recording as an HLS playlist — is
+documented here:
+https://docs.browserbase.com/platform/browser/observability/session-replay
+The retrieval needs the secret API key, so it must be proxied server-side.
+
+# ReactFlow — don't trust training data
+
+This project uses ReactFlow (React Flow / `@xyflow/react`) for the canvas. Its
+APIs, components, hooks, and props change across versions and may differ from
+your training data. Before writing or changing any ReactFlow code, fetch and
+consult the official LLM docs index at https://reactflow.dev/llms.txt and follow
+the linked pages relevant to what you're building. Do not rely on memory for
+component names, props, hook signatures, or usage patterns.
+
+# JSX text escaping
+
+Escape apostrophes and quotes in JSX text content — raw `'` and `"` trip the
+`react/no-unescaped-entities` lint rule. Use `&apos;` for apostrophes and
+`&quot;` for quotes (e.g. `you&apos;re`, `doesn&apos;t`). This applies only to
+literal text between JSX tags, not to string attribute values or JS strings.
+
+# Database types
+
+Derive database types from the Drizzle schema — never hand-write custom or partial
+shapes for table rows. Export `typeof table.$inferSelect` (and `$inferInsert` when
+needed) from `lib/schema.ts` and import it. When a consumer needs only some
+columns, narrow with `Pick<Row, ...>` / `Omit<Row, ...>` rather than redeclaring a
+literal type. Don't add an insert type where `db.insert(...).values()` already
+enforces the shape.

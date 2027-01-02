@@ -67,11 +67,15 @@ export const runWorkflowTask = task({
     // separate provider key is needed.
     let browser: Awaited<ReturnType<typeof browserbase.launch>> | undefined
     let stagehand: Stagehand | undefined
+    // Identifies the session's recording for replay. Stays undefined when no
+    // step needed a browser.
+    let browserSessionId: string | undefined
     const getStagehand = async () => {
       if (stagehand) return stagehand
       browser = await browserbase.launch({
         apiKey: process.env.BROWSERBASE_API_KEY!,
       })
+      browserSessionId = browser.sessionId
       stagehand = await Stagehand.create({
         browser,
         model: { modelName: "google/gemini-3.8-flash" },
@@ -148,6 +152,6 @@ export const runWorkflowTask = task({
 
     await closeSession()
 
-    return { steps }
+    return { steps, browserSessionId }
   },
 })

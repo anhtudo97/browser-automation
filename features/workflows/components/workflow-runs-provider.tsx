@@ -21,6 +21,9 @@ export interface WorkflowRunSummary {
   // out, crashed) and will never finish.
   isLive: boolean
   steps: RunStep[]
+  // The Browserbase session to replay. Comes from the run's output, so it is
+  // set only once a run that opened a browser has finished successfully.
+  browserSessionId?: string
   // Why the run failed. Also covers failures before any step, such as a cycle.
   errorMessage?: string
 }
@@ -49,6 +52,8 @@ function summarizeRun(run: WorkflowRun): WorkflowRunSummary {
       run.status === "DEQUEUED" ||
       run.status === "EXECUTING",
     steps: run.output?.steps ?? metadataSteps ?? [],
+    // No metadata fallback: the recording isn't ready while the run is live.
+    browserSessionId: run.output?.browserSessionId,
     errorMessage: run.error?.message,
   }
 }

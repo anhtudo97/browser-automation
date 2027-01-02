@@ -84,10 +84,14 @@
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",
     "trigger.dev": "4.9.10",
     "typescript": "^7"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": "prettier --write"
   }
 }

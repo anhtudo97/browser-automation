@@ -168,6 +168,7 @@ import { Button } from "@/components/ui/button"
 
 - **Prettier**: config in `.prettierrc` (no semicolons, double quotes, LF line endings, Tailwind class sorting).
 - **Commit messages**: [Conventional Commits](https://www.conventionalcommits.org/), enforced by commitlint through the Husky `commit-msg` hook (`.husky/commit-msg`, `commitlint.config.js`). Example: `feat: add login page`.
+- **Pre-commit**: the Husky `pre-commit` hook (`.husky/pre-commit`) formats staged `*.{ts,tsx}` files with Prettier through `lint-staged`, then type-checks the whole project. A type error blocks the commit.
 - **CI**: `.github/workflows/ci.yml` runs `format:check` and `typecheck` on pushes to `main`/`master` and on pull requests. Run both locally before pushing.
 - **Security**: `.github/workflows/security.yml` runs CodeQL, `npm audit` (prod deps, high+), dependency review (PRs) and Gitleaks on push, PRs and weekly. Dependabot (`.github/dependabot.yml`) opens PRs only for security fixes (npm and GitHub Actions); routine version bumps are off, so upgrade by hand when a bug requires it. Security-fix PRs need "Dependabot security updates" enabled in the repository settings.
 - **Line endings**: `.gitattributes` forces LF so Prettier results match between Windows and CI.
